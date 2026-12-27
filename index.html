@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>خريطة المخطط الهيكلي والمدارس والمساجد - سلفيت</title>
+  
+  <link rel="stylesheet" href="leaflet.css" />
+  <script src="leaflet.js"></script>
+  
+  <script src="mosques.js"></script>
+  <script src="schools.js"></script>
+  <link rel="stylesheet" href="style.css" />
+
+  <script type="text/javascript">
+    var map, mosquesLayer, schoolsLayer, selectedMarker;
+
+    function init() {
+      map = L.map('mapid').setView(new Array(32.0833, 35.1833), 15);
+
+      var tiles = L.tileLayer('SalfitBasemap/{z}/{x}/{y}.png', {
+        minZoom: 12,
+        maxZoom: 19,
+        maxNativeZoom: 17
+      }).addTo(map);
+
+      var mosqueIcon = L.divIcon({
+        className: 'custom-pin mosque-pin',
+        html: '🕌',
+        iconSize: new Array(30, 30),
+        iconAnchor: new Array(15, 15),
+        popupAnchor: new Array(0, -15)
+      });
+
+      var schoolIcon = L.divIcon({
+        className: 'custom-pin school-pin',
+        html: '🏫',
+        iconSize: new Array(30, 30),
+        iconAnchor: new Array(15, 15),
+        popupAnchor: new Array(0, -15)
+      });
+
+      function extractName(props) {
+        var name = props.Text || props.TEXT || props.Name || props.NAME || "";
+        if (!name) {
+          for (var key in props) {
+            var val = String(props[key]).trim();
+            if (typeof props[key] === 'string' && val !== "" && key !== "Layer" && 
+                val.indexOf("AcDb") === -1 && !/^[0-9A-Fa-f]{6,10}$/.test(val)) {
+              name = val;
+              break;
+            }
+          }
+        }
+        return name || "غير مسمى";
+      }
+
+      function setupInteraction(feature, layer, typeLabel) {
+        var name = extractName(feature.properties);
+        var popupHTML = "<div style='text-align:right; direction:rtl; font-family:Arial;'>" +
+                        "<span style='color:#666; font-size:12px;'>" + typeLabel + "</span><br>" +
+                        "<b style='font-size:15px; color:#1a4f8b;'>" + name + "</b></div>";
+        layer.bindPopup(popupHTML);
+
+        layer.on('click', function(e) {
+          if (selectedMarker && selectedMarker._icon) {
+            selectedMarker._icon.classList.remove('selected-pin');
+          }
+          if (e.target._icon) {
+            e.target._icon.classList.add('selected-pin');
+          }
+          selectedMarker = e.target;
+        });
+      }
+
+      var overlayMaps = {};
+
+      if (typeof mosquesData !== 'undefined') {
+        mosquesLayer = L.geoJSON(mosquesData, {
+          pointToLayer: function(f, latlng) { return L.marker(latlng, { icon: mosqueIcon }); },
+          onEachFeature: function(f, layer) { setupInteraction(f, layer, "🕌 مسجد"); }
+        }).addTo(map);
+        overlayMaps["🕌 المساجد"] = mosquesLayer;
+      }
+
+      if (typeof schoolsData !== 'undefined') {
+        schoolsLayer = L.geoJSON(schoolsData, {
+          pointToLayer: function(f, latlng) { return L.marker(latlng, { icon: schoolIcon }); },
+          onEachFeature: function(f, layer) { setupInteraction(f, layer, "🏫 مدرسة"); }
+        }).addTo(map);
+        overlayMaps["🏫 المدارس"] = schoolsLayer;
+      }
+
+      L.control.layers({ "المخطط الهيكلي (سلفيت)": tiles }, overlayMaps).addTo(map);
+    }
+  </script>
+
+  <style>
+    .custom-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+      font-size: 16px;
+      transition: transform 0.2s;
+    }
+    .mosque-pin {
+      background-color: #107c41;
+    }
+    .school-pin {
+      background-color: #2b5797;
+    }
+    .selected-pin {
+      background-color: #e81123 !important;
+      border: 3px solid #ffeb3b !important;
+      transform: scale(1.25);
+      z-index: 1000 !important;
+    }
+  </style>
+</head>
+<body onload="init()">
+  <h1 id="title">المرافق التعليمية والدينية في مدينة سلفيت</h1>
+  <div id="mapid"></div>
+  <div id="docs"><p>انقر على أي مدرسة أو مسجد على الخريطة لعرض اسمه وتحديد موقعه.</p></div>
+</body>
+</html>

@@ -1,0 +1,8 @@
+#mapid {
+  width: 800px;
+  height: 600px;
+  border: 1px solid #ccc;
+}
+.leaflet-container {
+  background: #fff;
+}
